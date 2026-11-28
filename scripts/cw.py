@@ -613,6 +613,43 @@ def starter(cards, max_cards=40, max_cost=5, max_words=20, complex_terms=DEFAULT
 
 # ---- main -----------------------------------------------------------------
 
+def drawsim(values, target, max_draws=3, trials=10000, seed=1):
+    """Match-or-retry draws: keep the first card whose field equals target,
+    else retry; the last allowed draw is kept whatever it is.
+    Returns dict: share landing on each draw, forced share, forced miss share."""
+    import random
+    rng = random.Random(seed)
+    deck = list(values)
+    if not deck:
+        die("drawsim: empty deck")
+    n = min(max_draws, len(deck))
+    hits = [0] * n
+    forced_miss = 0
+    for _ in range(trials):
+        draw = rng.sample(deck, n)
+        for i, v in enumerate(draw):
+            if v == target:
+                hits[i] += 1
+                break
+        else:
+            forced_miss += 1
+    landed = [h / trials for h in hits]
+    landed[-1] += forced_miss / trials
+    return {"target": target, "draws": n, "landed": landed,
+            "forced": landed[-1], "forced_miss": forced_miss / trials,
+            "single_miss": 1 - hits[0] / trials}
+
+
+def parse_counts(s):
+    out = []
+    for part in s.split(","):
+        k, _, v = part.partition("=")
+        if not v.strip().isdigit():
+            die(f"bad --counts entry: {part!r} (want value=N)")
+        out += [k.strip()] * int(v)
+    return out
+
+
 def parse_map(s):
     if not s:
         return {}
@@ -669,6 +706,16 @@ def main(argv=None):
     mu.add_argument("--record", nargs=3, metavar=("A", "B", "WINNER"), help="append one result first")
     mu.add_argument("--min-games", type=int, default=5)
     mu.add_argument("--lopsided", type=float, default=0.70)
+
+    ds = sub.add_parser("drawsim", help="match-or-retry draw odds (Monte Carlo)")
+    ds.add_argument("cards", nargs="?", help="set file (or use --counts)")
+    ds.add_argument("--match", default="tier", help="card field to match on (default tier)")
+    ds.add_argument("--counts", help="deck by value, e.g. low=10,mid=6,high=4")
+    ds.add_argument("--target", help="one value to test (default: every value)")
+    ds.add_argument("--draws", type=int, default=3, help="max draws, last one forced")
+    ds.add_argument("--trials", type=int, default=10000)
+    ds.add_argument("--seed", type=int, default=1)
+    ds.add_argument("--max-forced", type=float, default=0.5, help="warn when forced share exceeds this")
 
     st = sub.add_parser("starter", help="recommended first-game set lint")
     st.add_argument("cards")
@@ -798,6 +845,25 @@ def main(argv=None):
             print(p)
         if not probs:
             print("ok")
+        return 1 if probs else 0
+
+    if a.cmd == "drawsim":
+        if a.counts:
+            values = parse_counts(a.counts)
+        elif a.cards:
+            values = [str(c.get(a.match, "")).strip() for c in load_cards(a.cards, mapping)]
+        else:
+            die("drawsim: give a set file or --counts")
+        targets = [a.target] if a.target else sorted(set(values))
+        probs = []
+        for t in targets:
+            r = drawsim(values, t, a.draws, a.trials, a.seed)
+            cols = " ".join(f"draw{i + 1} {p:.0%}" for i, p in enumerate(r["landed"]))
+            print(f"{a.match}={t}: {cols} | forced misses {r['forced_miss']:.0%} | single-draw miss {r['single_miss']:.0%}")
+            if r["forced"] > a.max_forced:
+                probs.append(f"warn: {a.match}={t} lands on the forced draw {r['forced']:.0%} of the time")
+        for p in probs:
+            print(p)
         return 1 if probs else 0
 
     if a.cmd == "sheet" and a.backs:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-11-28)
+Source: Cardmaster Adventure Design Deck, pp. 6-7 (match-or-retry draws).
+- `cw.py drawsim CARDS --match tier` (or `--counts low=10,mid=6,high=4`): seeded Monte Carlo of draws that keep the first card matching a target value and force the last of `--draws` (default 3). Prints the share landing on each draw, forced misses and the single-draw miss rate; exits 1 when the forced draw exceeds `--max-forced` (50%).
+
 ## 0.3.0 (2026-11-26)
 Source: Kobold Guide to Board Game Design, p. 87-94 (playtesting and balance), plus the Story Please duplex note in the harvest list.
 - `cw.py baseline POOL [--deck DECK]`: a greedy bot builds a deck by best stats per cost and plays a seeded no-blocking race. With `--deck` it reports the deck's win rate against the greedy deck and fails under `--min-win` (50%). It also flags autopicks, cards more than 1.5x the pool median stats per cost. A set or deck should beat the dumbest strategy.
