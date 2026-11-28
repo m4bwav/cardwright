@@ -18,6 +18,7 @@ Run as `python "${CLAUDE_PLUGIN_ROOT}/scripts/cw.py" <command>`. Card list: CSV 
 5. `cw.py dupes cards.csv` warns on exact twins (merge or differentiate) and strictly better cards at the same cost (sometimes deliberate; ask).
 6. `cw.py baseline pool.csv --deck deck.csv` races a deck against a greedy bot (best stats per cost, seeded, no blocking, 200 games) and fails under 50%. Without `--deck` it lists the greedy picks. Either way it flags autopicks: cards over 1.5x the median stats per cost, which the bot always takes first. A crude floor, not a balance proof.
 7. `cw.py matchup log.csv --record Red Blue Red` appends one playtest result (`a,b,winner`, or `draw`) and prints win rates per deck and per pair; a pair at 70% or more over 5+ games fails as lopsided.
+   `cw.py drawsim deck.csv --match tier` (or `--counts a=10,b=6`) simulates draws that keep the first card matching a value, forcing the last of `--draws 3`; it prints odds per draw and miss rates, seeded, and fails when the forced draw passes 50%.
 8. `cw.py starter starter.csv` lints a recommended first-game set: 40 cards or fewer, nothing over cost 5, 20 words of text per card at most, no high-complexity terms (`--complex "stack,instead"` replaces the default list), and an even curve.
 9. Report the flags with a suggested fix each (cost +1, stat -1, move to uncommon). Hand changes to the project's card tool; never edit engine assets from here without the person's yes.
 

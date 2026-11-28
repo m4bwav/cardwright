@@ -86,3 +86,25 @@ def test_sheet_with_bleed_fits_letter(tmp_path):
     pytest.importorskip("PIL")
     files = _imgs(tmp_path, [(0, 90, 0)] * 9)
     assert len(cw.sheet(files, tmp_path / "b.pdf", bleed_mm=3)) == 1
+
+
+def test_drawsim_all_match_lands_first():
+    r = cw.drawsim(["a"] * 5, "a", 3, 500, 1)
+    assert r["landed"] == [1.0, 0.0, 0.0] and r["forced_miss"] == 0
+
+
+def test_drawsim_odds_and_seed():
+    deck = cw.parse_counts("low=10,mid=6,high=4")
+    r = cw.drawsim(deck, "high", 3, 20000, 7)
+    assert abs(r["landed"][0] - 0.20) < 0.02
+    # no high in 3 draws without replacement: 16/20*15/19*14/18
+    assert abs(r["forced_miss"] - (16 * 15 * 14) / (20 * 19 * 18)) < 0.02
+    assert abs(sum(r["landed"]) - 1) < 1e-9
+    assert r == cw.drawsim(deck, "high", 3, 20000, 7)
+
+
+def test_drawsim_cli_warns_and_reads_field(capsys):
+    assert cw.main(["drawsim", str(CARDS), "--match", "rarity", "--target", "common"]) == 0
+    assert "rarity=common" in capsys.readouterr().out
+    assert cw.main(["drawsim", "--counts", "low=18,high=2", "--target", "high"]) == 1
+    assert "forced draw" in capsys.readouterr().out
