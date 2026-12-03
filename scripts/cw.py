@@ -4,7 +4,8 @@
 Standard library for the stats; Pillow only for `sheet` and `consistency`.
 
 Card list: CSV or JSON (a list of objects). Columns used when present:
-  name, cost, rarity, type, attack, health (or power, toughness), art (image path)
+  name, cost, rarity, type, attack, health (or power, toughness), art (image path),
+  copies, produces and consumes (resource:amount;... for `economy`)
 Column names can be remapped with --map cost=mana,attack=power.
 
 Exit 0 ok, 1 problems found, 2 usage or input error.
@@ -640,6 +641,56 @@ def drawsim(values, target, max_draws=3, trials=10000, seed=1):
             "single_miss": 1 - hits[0] / trials}
 
 
+# ---- economy ---------------------------------------------------------------
+# harvestwright: lo-cw-economy ai-docs/sources/local/pirates-outlaws.md (Pirates Outlaws ammo, 2026-11-25)
+
+def parse_amounts(s):
+    """'ammo:2;gold:1' (or ',' between) -> {'ammo': 2.0, 'gold': 1.0}; a bare name counts 1."""
+    out = {}
+    for part in re.split(r"[;,]", str(s or "")):
+        part = part.strip()
+        if not part:
+            continue
+        k, _, v = part.partition(":")
+        out[k.strip()] = out.get(k.strip(), 0.0) + (float(v) if v.strip() else 1.0)
+    return out
+
+
+def economy(cards, hand=5, refill=None, low=0.8, high=1.5):
+    """Per resource named in 'produces'/'consumes': amount per average hand and the ratio.
+    Same rule as ludowright `ldw.py growth`: STARVED under 0.8, FLOODED over 1.5,
+    NO-CONSUMER when nothing spends it, NO-PRODUCER when nothing (and no refill) makes it."""
+    refill = refill or {}
+    deck = sum(num(c.get("copies")) or 1 for c in cards) or 1
+    prod, cons, makers, users = {}, {}, {}, {}
+    for c in cards:
+        n = num(c.get("copies")) or 1
+        for k, v in parse_amounts(c.get("produces")).items():
+            prod[k] = prod.get(k, 0.0) + n * v
+            makers[k] = makers.get(k, 0) + n
+        for k, v in parse_amounts(c.get("consumes")).items():
+            cons[k] = cons.get(k, 0.0) + n * v
+            users[k] = users.get(k, 0) + n
+    rows = []
+    for k in sorted(set(prod) | set(cons) | set(refill)):
+        p = prod.get(k, 0.0) * hand / deck + refill.get(k, 0.0)
+        q = cons.get(k, 0.0) * hand / deck
+        ratio = p / q if q else None
+        if not q:
+            flag = "NO-CONSUMER"
+        elif not p:
+            flag = "NO-PRODUCER"
+        elif ratio < low:
+            flag = "STARVED"
+        elif ratio > high:
+            flag = "FLOODED"
+        else:
+            flag = "ok"
+        rows.append({"resource": k, "produced_per_hand": p, "consumed_per_hand": q, "ratio": ratio,
+                     "producers": makers.get(k, 0), "consumers": users.get(k, 0), "flag": flag})
+    return {"deck": deck, "hand": hand, "rows": rows}
+
+
 def parse_counts(s):
     out = []
     for part in s.split(","):
@@ -723,6 +774,14 @@ def main(argv=None):
     st.add_argument("--max-cost", type=float, default=5)
     st.add_argument("--max-words", type=int, default=20)
     st.add_argument("--complex", help="comma-separated high-complexity terms (replaces the default list)")
+
+    ec = sub.add_parser("economy", help="resource produced against consumed per average hand")
+    ec.add_argument("cards", help="set with 'produces'/'consumes' columns, e.g. ammo:1;gold:2 (and optional copies)")
+    ec.add_argument("--hand", type=float, default=5, help="cards played per turn (default 5)")
+    ec.add_argument("--refill", help="free gain per turn, e.g. ammo=1")
+    ec.add_argument("--low", type=float, default=0.8)
+    ec.add_argument("--high", type=float, default=1.5)
+    ec.add_argument("--json", action="store_true")
 
     k = sub.add_parser("consistency", help="art outliers across a set (Pillow)")
     k.add_argument("images", nargs="+", help="image files or one folder")
@@ -837,6 +896,19 @@ def main(argv=None):
         for x in lines + probs:
             print(x)
         return 1 if probs else 0
+
+    if a.cmd == "economy":
+        refill = {k: float(v) for k, v in parse_map(a.refill).items()} if a.refill else {}
+        r = economy(load_cards(a.cards, mapping), hand=a.hand, refill=refill, low=a.low, high=a.high)
+        if a.json:
+            print(json.dumps(r, indent=1))
+        else:
+            print(f"deck {r['deck']:g} cards, hand {r['hand']:g}")
+            for x in r["rows"]:
+                ratio = "-" if x["ratio"] is None else f"{x['ratio']:.2f}"
+                print(f"  {x['resource']}: made {x['produced_per_hand']:.2f} spent {x['consumed_per_hand']:.2f}"
+                      f" per hand, ratio {ratio} ({x['producers']:g} producing, {x['consumers']:g} spending cards) {x['flag']}")
+        return 1 if any(x["flag"] != "ok" for x in r["rows"]) else 0
 
     if a.cmd == "starter":
         terms = [t.strip() for t in a.complex.split(",") if t.strip()] if a.complex else DEFAULT_COMPLEX

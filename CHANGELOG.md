@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (2026-12-02)
+Source: harvest notes on Pirates Outlaws (ammo as a capped counter refilled by reload cards and +1 a turn), the leftover "producer/consumer ratio feeding the set check".
+- `cw.py economy CARDS [--hand 5] [--refill ammo=1]`: per resource named in `produces`/`consumes` columns, amount made and spent per average hand, the ratio, and the producing and spending card counts. Flags STARVED (under 0.8), FLOODED (over 1.5), NO-PRODUCER, NO-CONSUMER; exits 1 on any flag. Bands match ludowright `ldw.py growth`; a 10-card gunner deck reads ratio 0.33 in both.
+
 ## 0.4.0 (2026-11-28)
 Source: Cardmaster Adventure Design Deck, pp. 6-7 (match-or-retry draws).
 - `cw.py drawsim CARDS --match tier` (or `--counts low=10,mid=6,high=4`): seeded Monte Carlo of draws that keep the first card matching a target value and force the last of `--draws` (default 3). Prints the share landing on each draw, forced misses and the single-draw miss rate; exits 1 when the forced draw exceeds `--max-forced` (50%).

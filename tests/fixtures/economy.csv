@@ -1,0 +1,3 @@
+name,copies,produces,consumes
+Mint,2,gold:2,
+Bomb,1,,fuse
