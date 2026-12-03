@@ -108,3 +108,29 @@ def test_drawsim_cli_warns_and_reads_field(capsys):
     assert "rarity=common" in capsys.readouterr().out
     assert cw.main(["drawsim", "--counts", "low=18,high=2", "--target", "high"]) == 1
     assert "forced draw" in capsys.readouterr().out
+
+
+# economy: harvestwright lo-cw-economy (Pirates Outlaws ammo notes)
+
+def _eco_cards(producers, consumers):
+    return ([{"name": "Reload", "copies": producers, "produces": "ammo:1"}]
+            + [{"name": "Shot", "copies": consumers, "consumes": "ammo:1"}]
+            + [{"name": "Punch", "copies": 3}])
+
+
+def test_economy_starved_and_ok():
+    r = cw.economy(_eco_cards(1, 6))
+    ammo = r["rows"][0]
+    assert ammo["flag"] == "STARVED" and abs(ammo["ratio"] - 1 / 6) < 1e-9
+    assert ammo["producers"] == 1 and ammo["consumers"] == 6
+    # Turn-start +1 per hand lifts it to (0.5 + 1) / 3 = 0.5: still starved.
+    assert cw.economy(_eco_cards(1, 6), refill={"ammo": 1.0})["rows"][0]["flag"] == "STARVED"
+    assert cw.economy(_eco_cards(3, 3))["rows"][0]["flag"] == "ok"
+    assert cw.economy(_eco_cards(6, 1))["rows"][0]["flag"] == "FLOODED"
+
+
+def test_economy_missing_sides():
+    f = HERE / "fixtures" / "economy.csv"
+    flags = {x["resource"]: x["flag"] for x in cw.economy(cw.load_cards(f))["rows"]}
+    assert flags == {"gold": "NO-CONSUMER", "fuse": "NO-PRODUCER"}
+    assert cw.main(["economy", str(f)]) == 1
