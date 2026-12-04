@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (2026-12-04)
+Source: anthropics/skills docx skill (Apache-2.0, method only): verify a generated document by rendering it to page images and reading them.
+- print.md: proof the sheet PDF as page images (`pdftoppm`) before printing; what to look for on each page.
+
 ## 0.5.0 (2026-12-02)
 Source: harvest notes on Pirates Outlaws (ammo as a capped counter refilled by reload cards and +1 a turn), the leftover "producer/consumer ratio feeding the set check".
 - `cw.py economy CARDS [--hand 5] [--refill ammo=1]`: per resource named in `produces`/`consumes` columns, amount made and spent per average hand, the ratio, and the producing and spending card counts. Flags STARVED (under 0.8), FLOODED (over 1.5), NO-PRODUCER, NO-CONSUMER; exits 1 on any flag. Bands match ludowright `ldw.py growth`; a 10-card gunner deck reads ratio 0.33 in both.
