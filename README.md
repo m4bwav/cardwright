@@ -18,9 +18,11 @@ Set-level checks for card games, as an agent plugin. Point it at a card list and
 - **Playtest floor**: `cw.py baseline pool.csv --deck deck.csv` races a deck against a greedy bot; `cw.py matchup log.csv` keeps a deck-vs-deck ledger and flags lopsided pairs; `cw.py starter starter.csv` lints a first-game set.
 - **Draw odds**: `cw.py drawsim deck.csv --match tier` simulates match-or-retry draws (third draw forced) and warns when the forced draw is the norm.
 
-Card lists are CSV or JSON with `name, cost, rarity, attack, health`; remap columns with `--map cost=mana`. Balance checks need only Python 3.9+. Image commands need Pillow.
+Card lists are CSV or JSON with `name, cost, rarity, attack, health`; remap columns with `--map cost=mana`. Balance checks need only [Python 3.9+](https://github.com/m4bwav/cardwright/wiki/Install-Python). Image commands need [Pillow](https://github.com/m4bwav/cardwright/wiki/Install-Python#for-the-image-commands-pillow).
 
 ## Install
+
+New to this? Start with [Getting started](https://github.com/m4bwav/cardwright/wiki/Getting-Started): it walks through installing Python and the plugin, step by step per OS.
 
 ```
 /plugin marketplace add m4bwav/cardwright
