@@ -1,5 +1,7 @@
 # Changelog
 
+Related: [SKILL.md](skills/cardwright/SKILL.md), [RESEARCH.md](RESEARCH.md), [LEARNINGS.md](LEARNINGS.md), [TESTS.md](TESTS.md).
+
 ## 0.5.1 (2026-12-04)
 Source: anthropics/skills docx skill (Apache-2.0, method only): verify a generated document by rendering it to page images and reading them.
 - print.md: proof the sheet PDF as page images (`pdftoppm`) before printing; what to look for on each page.
