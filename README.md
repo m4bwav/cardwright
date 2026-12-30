@@ -29,6 +29,8 @@ New to this? Start with [Getting started](https://github.com/m4bwav/cardwright/w
 /plugin install cardwright
 ```
 
+Google Antigravity: `agy plugin install https://github.com/m4bwav/cardwright`.
+
 Or run the script directly: `python scripts/cw.py --help`.
 
 ## Develop
